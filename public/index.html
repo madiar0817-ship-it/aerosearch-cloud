@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeroSearch — собственный поиск</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#333;font:13px Tahoma,Arial,sans-serif}
+.top{height:66px;background:linear-gradient(#e8f6ff 0%,#8bc8e9 45%,#2d85b7 47%,#176b9f 100%);border-bottom:1px solid #14577e;box-shadow:0 2px 5px #aaa;color:#fff}
+.topin{max-width:1100px;margin:auto;padding:15px 18px}.brand{font:26px 'Segoe UI',Tahoma,sans-serif;text-shadow:0 1px 2px #24536d;color:#fff;text-decoration:none}.brand b{font-weight:normal;color:#eaffff}.topnote{float:right;margin-top:9px;text-shadow:0 1px 2px #24536d;font-size:11px}
+.wrap{max-width:880px;margin:60px auto 0;padding:0 18px;text-align:center}.logo{font:42px 'Segoe UI',Tahoma,sans-serif;color:#2579a9;margin:0 0 6px}.tag{color:#777;margin-bottom:23px}
+.searchrow{display:flex;max-width:650px;margin:auto;height:40px}.searchrow input{min-width:0;flex:1;border:1px solid #9ab6c5;border-right:0;padding:0 12px;font:16px Arial;box-shadow:inset 0 1px 3px #ddd;outline:none}.searchrow input:focus{border-color:#418bb4}.searchrow button,.bluebtn{border:1px solid #397da1;background:linear-gradient(#e5f5ff,#a8d4ec 48%,#6caed2 50%,#3989b8);color:#153e55;text-shadow:0 1px #fff;font:bold 13px Tahoma;padding:0 22px;cursor:pointer}.searchrow button:hover,.bluebtn:hover{filter:brightness(1.04)}
+.stats{color:#888;font-size:11px;margin:12px 0 24px}.panel{max-width:720px;margin:28px auto 0;text-align:left;border:1px solid #c9dce8;background:#f5fbff;box-shadow:0 1px 3px #ddd}.panelhead{padding:9px 12px;background:linear-gradient(#f9fdff,#dceef8);border-bottom:1px solid #c9dce8;color:#276b91;font-weight:bold}.panelbody{padding:12px}.crawlrow{display:flex;gap:7px}.crawlrow input{flex:1;min-width:0;height:30px;border:1px solid #b7cbd8;padding:5px 8px;font:13px Tahoma}.crawlrow button{height:30px}.crawlhelp{font-size:11px;color:#777;margin-top:8px;line-height:1.5}.adminrow{display:flex;gap:7px;margin-top:9px}.adminrow input{flex:1;min-width:0;height:29px;border:1px solid #b7cbd8;padding:5px 8px;font:12px Tahoma}.adminnote{font-size:11px;color:#777;margin-top:5px}.progress{font-size:11px;color:#346d89;margin-top:10px;min-height:15px}
+#results{max-width:720px;margin:27px auto 0;text-align:left;display:none}.resultmeta{border-bottom:1px solid #ddd;color:#777;padding:7px 0;margin-bottom:15px;font-size:11px}.result{margin:0 0 18px}.result a{font-size:16px;color:#155e9a;text-decoration:underline}.result a:visited{color:#6b478e}.result p{margin:4px 0;color:#444;line-height:1.45}.result .url{font-size:11px;color:#34805a}.empty{color:#666;padding:20px 0;line-height:1.6}.foot{max-width:720px;margin:55px auto 25px;text-align:center;color:#999;font-size:11px;line-height:1.7}.foot button{background:none;border:0;color:#777;text-decoration:underline;cursor:pointer;font:inherit}
+@media(max-width:600px){.wrap{margin-top:35px}.logo{font-size:35px}.topnote{display:none}.crawlrow{flex-wrap:wrap}.crawlrow input{flex-basis:100%}.crawlrow button{flex:1}.adminrow input{width:100%}.searchrow button{padding:0 15px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="topin"><a class="brand" href="/">◉ <b>AeroSearch</b></a><span class="topnote">Собственный поисковый индекс · без Google</span></div></header>
+<main class="wrap">
+  <h1 class="logo">AeroSearch</h1>
+  <div class="tag">Поиск по сайтам, которые ты добавил в собственную базу</div>
+  <form id="searchForm" class="searchrow"><input id="q" autocomplete="off" placeholder="Что будем искать?" aria-label="Поисковый запрос"><button type="submit">Найти</button></form>
+  <div id="stats" class="stats">Загружаю статистику индекса…</div>
+
+  <section class="panel">
+    <div class="panelhead">Добавить сайт в AeroSearch</div>
+    <div class="panelbody">
+      <form id="crawlForm" class="crawlrow"><input id="site" type="url" placeholder="https://example.com" required><button class="bluebtn" type="submit">Сканировать сайт</button></form>
+      <div class="adminrow"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Пароль администратора (для управления индексом)"></div>
+      <div class="adminnote">Поиск открыт всем. Сканирование сайтов и очистка индекса доступны только администратору. Пароль не сохраняется в браузере.</div>
+      <div class="crawlhelp">AeroSearch загружает страницы сайта в собственную облачную базу D1. Сканируются только страницы того же сайта, учитывается robots.txt; максимум 20 страниц за один запуск.</div>
+      <div id="progress" class="progress"></div>
+    </div>
+  </section>
+
+  <section id="results"><div id="resultmeta" class="resultmeta"></div><div id="list"></div></section>
+</main>
+<footer class="foot">AeroSearch — любительский поисковик в стиле Windows Live 2006.<br>Поиск выполняется по собственной базе AeroSearch. Внешняя поисковая система не используется.<br><button id="clear">Очистить собственный индекс</button></footer>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function adminHeaders(){return {"Content-Type":"application/json","X-AeroSearch-Admin":$('adminPassword').value};}
+async function refreshStats(){try{const r=await fetch('/api/stats');const d=await r.json();$('stats').textContent=`В индексе: ${d.pages} страниц · сайтов: ${d.sites}`;}catch{$('stats').textContent='Облачный сервер AeroSearch недоступен';}}
+$('searchForm').addEventListener('submit',async e=>{
+  e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  $('results').style.display='block';$('resultmeta').textContent='Ищу в собственной базе…';$('list').innerHTML='';
+  try{const r=await fetch('/api/search?q='+encodeURIComponent(q));const d=await r.json();$('resultmeta').textContent=`Найдено результатов: ${d.results.length} · страниц в индексе: ${d.count} · ${d.elapsed_ms} мс`;
+    if(!d.results.length){$('list').innerHTML='<div class="empty">Ничего не найдено в твоём индексе.<br>Добавь сайт выше и нажми «Сканировать сайт», затем повтори поиск.</div>';return;}
+    $('list').innerHTML=d.results.map(x=>`<article class="result"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><p>${esc(x.description||'Нет описания страницы')}</p><div class="url">${esc(x.url)}</div></article>`).join('');
+  }catch{$('resultmeta').textContent='Не удалось выполнить поиск. Проверь доступность облачного AeroSearch.';}
+});
+let pollTimer=null;
+$('crawlForm').addEventListener('submit',async e=>{
+  e.preventDefault();const url=$('site').value.trim();$('progress').textContent='Запускаю сканирование…';
+  try{const r=await fetch('/api/crawl',{method:'POST',headers:adminHeaders(),body:JSON.stringify({url,max_pages:20})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка');
+    if(pollTimer)clearTimeout(pollTimer);
+    const pollJob=async()=>{
+      try{
+        const jr=await fetch('/api/job?id='+encodeURIComponent(d.job_id),{headers:adminHeaders()});
+        const j=await jr.json();
+        if(!jr.ok)throw new Error(j.error||'Ошибка опроса задания');
+        $('progress').textContent=j.message||'Сканирую…';
+        if(j.status==='done'||j.status==='error'||j.status==='missing'){pollTimer=null;refreshStats();return;}
+        pollTimer=setTimeout(pollJob,Math.max(1200,Math.min(30000,j.next_poll_ms||1200)));
+      }catch(err){pollTimer=null;$('progress').textContent=err.message||'Ошибка сканирования.';}
+    };
+    pollJob();
+  }catch(err){$('progress').textContent=err.message;}
+});
+$('clear').addEventListener('click',async()=>{if(!confirm('Удалить все страницы из собственного индекса AeroSearch?'))return;const r=await fetch('/api/clear',{method:'POST',headers:adminHeaders(),body:'{}'});const d=await r.json();if(!r.ok){$('progress').textContent=d.error||'Не удалось очистить индекс.';return;}$('results').style.display='none';$('progress').textContent='Индекс очищен.';refreshStats();});
+refreshStats();$('q').focus();
+</script>
+</body>
+</html>

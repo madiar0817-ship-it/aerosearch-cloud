@@ -1,0 +1,15 @@
+{
+  "name": "aerosearch-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AeroSearch own search index on Cloudflare Workers and D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create aerosearch-db",
+    "db:migrate": "wrangler d1 migrations apply aerosearch-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.54.0"
+  }
+}
