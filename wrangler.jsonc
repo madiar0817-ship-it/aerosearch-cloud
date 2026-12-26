@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "aerosearch-db",
-      "database_id": "PASTE_DATABASE_ID_HERE",
+      "database_id": "c0ae13c4-dbf1-4c01-8fc9-98286eb6d622"
       "migrations_dir": "migrations"
     }
   ]
